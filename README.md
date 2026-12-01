@@ -24,6 +24,8 @@ i18n Ally Next is a maintained fork of [i18n Ally](https://github.com/lokalise/i
 
 ## Features
 
+If VS Code's **Features** tab shows labels like `%command.search_by_value%` before installation, use this overview in **Details** and the [settings reference](https://lydanne.github.io/i18n-ally-next/config/settings). If the keys are still visible after installing, run **Developer: Reload Window** to refresh the labels.
+
 - **🌍 Inline Annotations** — See translations directly in your code
 - **🔍 Hover Preview** — Preview all translations with hover, edit in one click
 - **📦 Extract Hard Strings** — Detect and extract hard-coded strings to locale files
@@ -36,6 +38,13 @@ i18n Ally Next is a maintained fork of [i18n Ally](https://github.com/lokalise/i
 - **🕐 Stale Translation Detection** — Detect outdated translations when source text changes, re-translate one by one or all at once
 - **🔎 Scan & Extract All** — Scan entire project for hard-coded strings and batch extract them into i18n keys
 - **🧠 Editor LLM Translation** — Auto-detect VSCode and use the built-in LLM for translation with batch support
+
+The i18n Ally Next sidebar includes Current file, Progress, Tree, Usage Report, and Unextracted Strings.
+
+| Search command | Windows / Linux | macOS |
+| --- | --- | --- |
+| Find translation value in file | `Alt+F` | `Cmd+Alt+F` |
+| Search translation by value | `Alt+Shift+F` | `Cmd+Alt+Shift+F` |
 
 ## Quick Start
 
