@@ -24,6 +24,8 @@ i18n Ally Next 是 [i18n Ally](https://github.com/lokalise/i18n-ally) 的持续�
 
 ## 功能特性
 
+如果安装前 VS Code 的 **Features（功能）** 页签显示 `%command.search_by_value%` 之类的占位符，可以在 **Details（详情）** 查看下方功能介绍和[配置参考](https://lydanne.github.io/i18n-ally-next/zh-CN/config/settings)。安装后若仍显示占位符，请运行 **Developer: Reload Window（开发人员: 重新加载窗口）** 刷新名称。
+
 - **🌍 内联注解** — 在代码中直接查看翻译内容
 - **🔍 悬浮预览** — 悬浮即可预览所有翻译，一键编辑
 - **📦 文案提取** — 检测硬编码字符串，一键提取到语言文件
@@ -36,6 +38,13 @@ i18n Ally Next 是 [i18n Ally](https://github.com/lokalise/i18n-ally) 的持续�
 - **🕐 过期检测** — 检测源语言文案变更后的过期翻译，支持逐个或批量重新翻译
 - **🔎 全项目扫描抽离** — 扫描整个项目的硬编码字符串，批量提取为 i18n key
 - **🧠 编辑器大模型翻译** — 自动识别 VSCode 环境，调用内置大模型进行翻译，支持批量并发
+
+i18n Ally Next 的侧边栏包含当前文件、翻译进度、翻译树、使用报告和未提取文案等视图。
+
+| 搜索命令 | Windows / Linux | macOS |
+| --- | --- | --- |
+| 在当前文件中搜索翻译文字 | `Alt+F` | `Cmd+Alt+F` |
+| 按翻译文字搜索 | `Alt+Shift+F` | `Cmd+Alt+Shift+F` |
 
 ## 快速开始
 
