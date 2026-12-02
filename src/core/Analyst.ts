@@ -2,12 +2,14 @@ import type { TextDocument } from 'vscode'
 import type { KeyOccurrence, KeyUsage } from '.'
 import type { OccurrenceIndex } from './OccurrenceIndex'
 import type { UsageReport } from './types'
+import type { SourceText } from '~/utils/SourceFile'
 import fs from 'fs'
 import _, { uniq } from 'lodash'
 import micromatch from 'micromatch'
 import { EventEmitter, Location, Range, Uri, workspace } from 'vscode'
 import { Log } from '~/utils'
 import { gitignoredGlob } from '~/utils/glob'
+import { readSourceFile } from '~/utils/SourceFile'
 import { Config, KeyDetector } from '.'
 import { CurrentFile } from './CurrentFile'
 import { Global } from './Global'
@@ -43,7 +45,7 @@ export class Analyst {
       this.analyzeUsage(true)
   }
 
-  private static async updateCache(doc: TextDocument) {
+  private static updateCache(doc: TextDocument) {
     if (!this._cache) {
       if (this._scanPromise)
         this.invalidateCache()
@@ -52,12 +54,9 @@ export class Analyst {
     if (!Global.isLanguageIdSupported(doc.languageId))
       return
 
-    const revision = this._cacheRevision
     const filepath = doc.uri.fsPath
     Log.info(`🔄 Update usage cache of ${filepath}`)
-    const occurrences = await this.getOccurrencesOfText(doc, filepath)
-    if (!this._cache || revision !== this._cacheRevision)
-      return
+    const occurrences = this.getOccurrencesOfText(doc)
 
     this._cache = this._cache.filter(o => o.filepath !== filepath)
     this._cache.push(...occurrences)
@@ -72,27 +71,32 @@ export class Analyst {
   }
 
   private static async getOccurrencesOfFile(filepath: string) {
-    let doc = workspace.textDocuments.find(doc => doc.uri.fsPath === filepath)
-    if (!doc)
-      doc = await workspace.openTextDocument(Uri.file(filepath))
-    return await this.getOccurrencesOfText(doc, filepath)
+    let source: SourceText
+    try {
+      source = await readSourceFile(Uri.file(filepath))
+    }
+    catch (error) {
+      Log.warn(`Could not read ${filepath}: ${error}`)
+      return []
+    }
+    return this.getOccurrencesOfText(source)
   }
 
-  private static async getOccurrencesOfText(doc: TextDocument, filepath: string) {
-    const keys = KeyDetector.getKeys(doc)
-    const occurrences: KeyOccurrence[] = []
-
-    for (const { start, end, key } of keys) {
-      occurrences.push({
-        keypath: key,
-        start,
-        end,
-        filepath,
-        line: doc.positionAt(start).line + 1,
-      })
-    }
-
-    return occurrences
+  private static getOccurrencesOfText(source: SourceText): KeyOccurrence[] {
+    const keys = KeyDetector.getKeysInSource(source)
+    const filepath = source.uri.fsPath
+    const text = source.getText()
+    // Keys are sorted by offset, so we only need a single pass over the lines.
+    const lineBreaks = /\r\n?|\n/g
+    let nextBreak = lineBreaks.exec(text)
+    let line = 1
+    return keys.map(({ start, end, key }) => {
+      while (nextBreak && nextBreak.index + nextBreak[0].length <= start) {
+        line++
+        nextBreak = lineBreaks.exec(text)
+      }
+      return { keypath: key, start, end, filepath, line }
+    })
   }
 
   private static async scanOccurrences() {

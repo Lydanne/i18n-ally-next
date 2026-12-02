@@ -1,5 +1,6 @@
 import type { DetectionResult } from '~/core'
 import type { ExtensionModule } from '~/modules'
+import type { SourceText } from '~/utils/SourceFile'
 import { relative } from 'path'
 import { commands, window } from 'vscode'
 import { Commands } from '~/commands'
@@ -11,36 +12,24 @@ export async function DetectHardStrings(document = window.activeTextEditor?.docu
   if (!document)
     return
 
-  const frameworks = Global.getExtractionFrameworksByLang(document.languageId)
+  return detectHardStringsInSource(document, warn)?.map(detection => ({ ...detection, document }))
+}
+
+export function detectHardStringsInSource(source: SourceText, warn: boolean): DetectionResult[] | undefined {
+  const frameworks = Global.getExtractionFrameworksByLang(source.languageId)
 
   if (!frameworks.length) {
     if (warn)
-      window.showWarningMessage(i18n.t('refactor.extracting_not_support_for_lang', document.languageId))
+      window.showWarningMessage(i18n.t('refactor.extracting_not_support_for_lang', source.languageId))
     return
   }
 
-  let result: DetectionResult[] = []
-
-  for (const framework of frameworks) {
-    const temp = (framework.detectHardStrings?.(document) || [])
-      .filter(Boolean)
-      .map(trimDetection)
-      .filter(Boolean)
-      .map(i => ({
-        ...i,
-        document,
-      })) as DetectionResult[]
-
-    if (temp.length)
-      result.push(...temp)
-  }
-
-  // filter out ignored results
   const ignored = Config.extractIgnored
-  const ignoredByFiles = Config.extractIgnoredByFiles[relative(Config.root, document.uri.fsPath)] || []
-  result = result.filter(r => !ignored.includes(r.text) && !ignoredByFiles.includes(r.text))
-
-  return result
+  const ignoredByFiles = Config.extractIgnoredByFiles[relative(Config.root, source.uri.fsPath)] || []
+  return frameworks.flatMap(framework => (framework.detectHardStrings(source) || [])
+    .filter(Boolean)
+    .map(trimDetection)
+    .filter((detection): detection is DetectionResult => detection !== undefined && !ignored.includes(detection.text) && !ignoredByFiles.includes(detection.text)))
 }
 
 export default <ExtensionModule> function m() {

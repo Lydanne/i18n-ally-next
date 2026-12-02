@@ -1,6 +1,7 @@
 import type { TextDocument } from 'vscode'
 import type { DetectionResult } from '~/core'
 import type { LanguageId } from '~/utils'
+import type { SourceText } from '~/utils/SourceFile'
 import { Config } from '~/core'
 import { DefaultDynamicExtractionsRules, DefaultExtractionRules, extractionsParsers } from '~/extraction'
 import { Framework } from './base'
@@ -67,7 +68,7 @@ class VueFramework extends Framework {
 
   supportAutoExtraction = ['vue']
 
-  detectHardStrings(doc: TextDocument) {
+  detectHardStrings(doc: SourceText) {
     const text = doc.getText()
 
     return extractionsParsers.html.detect(

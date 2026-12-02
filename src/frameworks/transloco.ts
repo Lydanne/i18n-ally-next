@@ -1,6 +1,6 @@
-import type { TextDocument } from 'vscode'
 import type { ScopeRange } from './base'
 import type { LanguageId } from '~/utils'
+import type { SourceText } from '~/utils/SourceFile'
 import { camelCase } from 'change-case'
 import { Parser } from 'htmlparser2'
 import { Framework } from './base'
@@ -75,7 +75,7 @@ export default class TranslocoFramework extends Framework {
 
   // support for `read` syntax
   // https://ngneat.github.io/transloco/docs/translation-in-the-template#utilizing-the-read-input
-  getScopeRange(document: TextDocument): ScopeRange[] | undefined {
+  getScopeRange(document: SourceText): ScopeRange[] | undefined {
     if (document.languageId !== 'html')
       return
 

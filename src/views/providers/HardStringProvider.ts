@@ -2,11 +2,12 @@ import type { Event, ExtensionContext, TreeDataProvider, TreeItem } from 'vscode
 import type { BaseTreeItem } from '../items/Base'
 import type { DetectionResult } from '~/core'
 import fs from 'fs-extra'
-import { EventEmitter, Uri, workspace } from 'vscode'
-import { DetectHardStrings } from '~/commands/detectHardStrings'
+import { EventEmitter, Uri } from 'vscode'
+import { detectHardStringsInSource } from '~/commands/detectHardStrings'
 import { Config, Global } from '~/core'
 import { Log } from '~/utils'
 import { gitignoredGlob } from '~/utils/glob'
+import { readSourceFile } from '~/utils/SourceFile'
 import { HardStringFileItem } from '../items/HardStringFileItem'
 
 interface FileScanResult {
@@ -54,8 +55,8 @@ export class HardStringProvider implements TreeDataProvider<BaseTreeItem> {
     const results: FileScanResult[] = []
     for (const filepath of validFiles) {
       try {
-        const doc = await workspace.openTextDocument(Uri.file(filepath))
-        const detections = await DetectHardStrings(doc, false)
+        const source = await readSourceFile(Uri.file(filepath))
+        const detections = detectHardStringsInSource(source, false)
         if (detections?.length)
           results.push({ filepath, detections })
       }

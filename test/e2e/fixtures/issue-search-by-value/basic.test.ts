@@ -1,5 +1,5 @@
 import type { CodeLens, Location } from 'vscode'
-import { commands, Position, Selection, window, workspace } from 'vscode'
+import { commands, Position, Selection, Uri, window, workspace } from 'vscode'
 import { Commands, CurrentFile, expect, getExt, Global, KeyDetector, openFile, setupTest, timeout } from '../../ctx'
 
 setupTest('翻譯文字反向引用', () => {
@@ -14,6 +14,31 @@ setupTest('翻譯文字反向引用', () => {
     CurrentFile.update(window.activeTextEditor!.document.uri)
     expect(CurrentFile.loader.getValueByKey('common:save', 'en')).to.equal('Save changes')
     expect(CurrentFile.loader.getValueByKey('common:save', 'zh-TW')).to.equal('儲存變更')
+  })
+
+  it('背景 CodeLens 會統計尚未開啟的程式檔案中的引用', async () => {
+    const sourceUri = Uri.joinPath(workspace.workspaceFolders![0].uri, 'src', 'unopened.js')
+    await workspace.fs.writeFile(sourceUri, Buffer.from('\uFEFF// Closed source\n// Mixed line endings\r\n/* 😀 */ t(\'common:cancel\')\r\n'))
+    const opened: string[] = []
+    const listener = workspace.onDidOpenTextDocument(document => opened.push(document.uri.toString()))
+    try {
+      await openFile('locales/en/common.json')
+      const localeDocument = window.activeTextEditor!.document
+      const lenses = await commands.executeCommand<CodeLens[]>('vscode.executeCodeLensProvider', localeDocument.uri)
+      const cancelLens = lenses?.find(lens => lens.command?.arguments?.[0]?.keypath === 'common:cancel')
+      expect(cancelLens?.command?.title).to.match(/^\$\(references\) 2\b/)
+      expect(opened).not.to.include(sourceUri.toString())
+      expect(workspace.textDocuments.some(document => document.uri.toString() === sourceUri.toString())).to.equal(false)
+
+      const references = await commands.executeCommand<Location[]>('vscode.executeReferenceProvider', localeDocument.uri, cancelLens!.range.start)
+      const reference = references?.find(reference => reference.uri.toString() === sourceUri.toString())
+      expect(reference).not.to.equal(undefined)
+      const sourceDocument = await workspace.openTextDocument(sourceUri)
+      expect(sourceDocument.getText(reference!.range)).to.equal('common:cancel')
+    }
+    finally {
+      listener.dispose()
+    }
   })
 
   for (const file of ['locales/en/common.json', 'locales/zh-TW/common.yaml']) {

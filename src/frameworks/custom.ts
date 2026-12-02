@@ -1,7 +1,8 @@
-import type { FileSystemWatcher, TextDocument } from 'vscode'
+import type { FileSystemWatcher } from 'vscode'
 import type { ScopeRange } from './base'
 import type { RewriteKeyContext, RewriteKeySource } from '~/core'
 import type { LanguageId } from '~/utils'
+import type { SourceText } from '~/utils/SourceFile'
 import fs from 'fs'
 import path from 'path'
 import YAML from 'js-yaml'
@@ -133,7 +134,7 @@ class CustomFramework extends Framework {
     return key
   }
 
-  getScopeRange(document: TextDocument): ScopeRange[] | undefined {
+  getScopeRange(document: SourceText): ScopeRange[] | undefined {
     if (!this.data?.scopeRangeRegex)
       return undefined
 

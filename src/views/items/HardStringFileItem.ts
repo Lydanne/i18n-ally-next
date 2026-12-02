@@ -1,7 +1,7 @@
 import type { ExtensionContext } from 'vscode'
 import type { DetectionResult } from '~/core'
 import { basename } from 'path'
-import { TreeItemCollapsibleState } from 'vscode'
+import { TreeItemCollapsibleState, Uri } from 'vscode'
 import { BaseTreeItem } from './Base'
 import { HardStringDetectResultItem } from './HardStringDetectResultItem'
 
@@ -39,6 +39,7 @@ export class HardStringFileItem extends BaseTreeItem {
   }
 
   async getChildren(): Promise<BaseTreeItem[]> {
-    return this.detections.map(d => new HardStringDetectResultItem(this.ctx, d))
+    const uri = Uri.file(this.filepath)
+    return this.detections.map(d => new HardStringDetectResultItem(this.ctx, uri, d))
   }
 }

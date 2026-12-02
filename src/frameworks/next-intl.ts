@@ -1,7 +1,7 @@
-import type { TextDocument } from 'vscode'
 import type { ScopeRange } from './base'
 import type { KeyStyle, RewriteKeyContext, RewriteKeySource } from '~/core'
 import type { LanguageId } from '~/utils'
+import type { SourceText } from '~/utils/SourceFile'
 import { Framework } from './base'
 
 class NextIntlFramework extends Framework {
@@ -76,7 +76,7 @@ class NextIntlFramework extends Framework {
     return normalizedKey
   }
 
-  getScopeRange(document: TextDocument): ScopeRange[] | undefined {
+  getScopeRange(document: SourceText): ScopeRange[] | undefined {
     if (!this.languageIds.includes(document.languageId as any))
       return
 
