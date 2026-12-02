@@ -1,17 +1,18 @@
-import type { QuickPickItem, TextDocument } from 'vscode'
+import type { QuickPickItem, TextDocument, Uri } from 'vscode'
 import type { DetectionResult } from '~/core'
 import type { ExtensionModule } from '~/modules'
 import { relative } from 'path'
 import { trim } from 'lodash'
-import { commands, Range, window } from 'vscode'
+import { commands, Range, window, workspace } from 'vscode'
 import { Config, CurrentFile, extractHardStrings, generateKeyFromText, Global, Telemetry, TelemetryKey } from '~/core'
+import { DetectionResultToExtraction } from '~/editor/extract'
 import { parseHardString } from '~/extraction/parseHardString'
 import { detectionForSelection } from '~/extraction/utils'
 import i18n from '~/i18n'
 import { keypathValidate, Log, promptTemplates } from '~/utils'
 import { Commands } from './commands'
 
-import { DetectHardStrings } from './detectHardStrings'
+import { DetectHardStrings, detectHardStringsInSource } from './detectHardStrings'
 import { overrideConfirm } from './overrideConfirm'
 
 interface QuickPickItemWithKey extends QuickPickItem {
@@ -29,7 +30,12 @@ export interface ExtractTextOptions {
   isInsert?: boolean
 }
 
-async function ExtractOrInsertCommnad(options?: ExtractTextOptions, detection?: DetectionResult) {
+export interface ExtractHardStringOptions {
+  uri: Uri
+  detection: DetectionResult
+}
+
+async function ExtractOrInsertCommnad(options?: ExtractTextOptions | ExtractHardStringOptions, detection?: DetectionResult) {
   Telemetry.track(TelemetryKey.ExtractString)
 
   if (Config.readonly) {
@@ -37,7 +43,20 @@ async function ExtractOrInsertCommnad(options?: ExtractTextOptions, detection?: 
     return
   }
 
-  if (!options) {
+  if (options && 'uri' in options) {
+    const detected = options.detection
+    const document = await workspace.openTextDocument(options.uri)
+    detection = detectHardStringsInSource(document, false)?.find(candidate =>
+      candidate.start === detected.start && candidate.end === detected.end
+      && candidate.text === detected.text && candidate.source === detected.source,
+    )
+    if (!detection) {
+      window.showWarningMessage(i18n.t('prompt.extraction_canceled'))
+      return
+    }
+    options = DetectionResultToExtraction(detection, document)
+  }
+  else if (!options) {
     // execute from command palette, get from active document
     const editor = window.activeTextEditor
     const currentDoc = editor?.document

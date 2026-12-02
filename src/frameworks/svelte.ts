@@ -1,5 +1,5 @@
-import type { TextDocument } from 'vscode'
 import type { LanguageId } from '~/utils'
+import type { SourceText } from '~/utils/SourceFile'
 import { Config } from '~/core'
 import { DefaultDynamicExtractionsRules, DefaultExtractionRules, extractionsParsers } from '~/extraction'
 import { Framework } from './base'
@@ -37,7 +37,7 @@ class SvelteFramework extends Framework {
 
   supportAutoExtraction = ['svelte']
 
-  detectHardStrings(doc: TextDocument) {
+  detectHardStrings(doc: SourceText) {
     const text = doc.getText()
 
     return extractionsParsers.html.detect(

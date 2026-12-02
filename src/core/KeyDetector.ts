@@ -3,6 +3,7 @@ import type { Loader } from './loaders/Loader'
 import type { RewriteKeyContext } from './types'
 import type { KeyInDocument } from '~/core'
 import type { ScopeRange } from '~/frameworks'
+import type { SourceText } from '~/utils/SourceFile'
 import { Position, Range, workspace } from 'vscode'
 import { CurrentFile } from '~/core'
 import { joinNamespaceKey } from '~/core/keypath'
@@ -167,36 +168,28 @@ export class KeyDetector {
   private static _get_locale_keys_cache: Record<string, KeyInDocument[]> = {}
 
   static getKeys(document: TextDocument | string, regs?: RegExp[], dotEnding?: boolean, scopes?: ScopeRange[]): KeyInDocument[] {
-    let text = ''
-    let rewriteContext: RewriteKeyContext | undefined
-    let filepath = ''
-    if (typeof document !== 'string') {
-      filepath = document.uri.fsPath
-      if (this._get_keys_cache[filepath])
-        return this._get_keys_cache[filepath]
+    if (typeof document === 'string')
+      return regexFindKeys(document, Global.getUsageMatchRegex(), dotEnding, undefined, scopes)
 
-      text = document.getText()
-      regs = regs ?? Global.getUsageMatchRegex(document.languageId, filepath)
-      rewriteContext = {
-        targetFile: filepath,
-      }
-      scopes = scopes || Global.enabledFrameworks.flatMap(f => f.getScopeRange(document) || [])
-    }
-    else {
-      regs = Global.getUsageMatchRegex()
-      text = document
-    }
+    const filepath = document.uri.fsPath
+    return this._get_keys_cache[filepath] ??= this.getKeysInSource(document, regs, dotEnding, scopes)
+  }
 
+  static getKeysInSource(source: SourceText, regs?: RegExp[], dotEnding?: boolean, scopes?: ScopeRange[]): KeyInDocument[] {
+    const { languageId, uri } = source
+    const text = source.getText()
+    const filepath = uri.fsPath
+    const rewriteContext: RewriteKeyContext = { targetFile: filepath }
+    regs ??= Global.getUsageMatchRegex(languageId, filepath)
+    scopes ??= Global.enabledFrameworks.flatMap(f => f.getScopeRange(source) || [])
     const keys = regexFindKeys(text, regs, dotEnding, rewriteContext, scopes)
-    if (typeof document !== 'string' && !Config._regexUsageMatch) {
-      for (const usage of Global.enabledFrameworks.flatMap(f => f.getDocumentKeyUsages(text, document.languageId))) {
+    if (!Config._regexUsageMatch) {
+      for (const usage of Global.enabledFrameworks.flatMap(f => f.getDocumentKeyUsages(text, languageId))) {
         if (!keys.some(key => key.start === usage.start))
           keys.push(usage)
       }
       keys.sort((a, b) => a.start - b.start)
     }
-    if (filepath)
-      this._get_keys_cache[filepath] = keys
     return keys
   }
 

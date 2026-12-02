@@ -1,12 +1,13 @@
 import type { ProgressRootItem } from './ProgressRootItem'
 import type { DetectionResult } from '~/core'
 import fs from 'fs-extra'
-import { TreeItemCollapsibleState, Uri, workspace } from 'vscode'
-import { DetectHardStrings } from '~/commands/detectHardStrings'
+import { TreeItemCollapsibleState, Uri } from 'vscode'
+import { detectHardStringsInSource } from '~/commands/detectHardStrings'
 import { Global } from '~/core'
 import i18n from '~/i18n'
 import { Log } from '~/utils'
 import { gitignoredGlob } from '~/utils/glob'
+import { readSourceFile } from '~/utils/SourceFile'
 import { BaseTreeItem } from './Base'
 import { HardStringDetectResultItem } from './HardStringDetectResultItem'
 
@@ -48,9 +49,10 @@ export class ProgressHardStringListItem extends BaseTreeItem {
     if (!this.scanResults)
       await this.scan()
     const items: BaseTreeItem[] = []
-    for (const { detections } of (this.scanResults || [])) {
+    for (const { filepath, detections } of (this.scanResults || [])) {
+      const uri = Uri.file(filepath)
       for (const detection of detections)
-        items.push(new HardStringDetectResultItem(this.ctx, detection))
+        items.push(new HardStringDetectResultItem(this.ctx, uri, detection))
     }
     return items
   }
@@ -64,8 +66,8 @@ export class ProgressHardStringListItem extends BaseTreeItem {
     let total = 0
     for (const filepath of validFiles) {
       try {
-        const doc = await workspace.openTextDocument(Uri.file(filepath))
-        const detections = await DetectHardStrings(doc, false)
+        const source = await readSourceFile(Uri.file(filepath))
+        const detections = detectHardStringsInSource(source, false)
         if (detections?.length) {
           results.push({ filepath, detections })
           total += detections.length

@@ -1,7 +1,7 @@
-import type { TextDocument } from 'vscode'
 import type { ScopeRange } from './base'
 import type { KeyStyle, RewriteKeyContext, RewriteKeySource } from '~/core'
 import type { LanguageId } from '~/utils'
+import type { SourceText } from '~/utils/SourceFile'
 import { Config } from '~/core'
 import { DefaultDynamicExtractionsRules, DefaultExtractionRules, extractionsParsers } from '~/extraction'
 import { Framework } from './base'
@@ -43,7 +43,7 @@ class NextInternationalFramework extends Framework {
     '[^\\w\\d]scopedT\\([\'"`]({key})[\'"`]',
   ]
 
-  detectHardStrings(doc: TextDocument) {
+  detectHardStrings(doc: SourceText) {
     const lang = doc.languageId
     const text = doc.getText()
 
@@ -107,7 +107,7 @@ class NextInternationalFramework extends Framework {
     return normalizedKey
   }
 
-  getScopeRange(document: TextDocument): ScopeRange[] | undefined {
+  getScopeRange(document: SourceText): ScopeRange[] | undefined {
     if (!this.languageIds.includes(document.languageId as any))
       return
 

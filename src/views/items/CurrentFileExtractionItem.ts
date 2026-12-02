@@ -56,6 +56,6 @@ export class CurrentFileExtractionItem extends BaseTreeItem {
 
     await CurrentFile.detectHardStrings()
 
-    return CurrentFile.hardStrings?.map(i => new HardStringDetectResultItem(this.ctx, i)) || []
+    return CurrentFile.hardStrings?.map(i => new HardStringDetectResultItem(this.ctx, i.document!.uri, i)) || []
   }
 }

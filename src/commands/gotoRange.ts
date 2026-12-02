@@ -1,17 +1,19 @@
-import type { Range, TextDocument } from 'vscode'
+import type { TextDocument } from 'vscode'
 import type { ExtensionModule } from '~/modules'
-import { commands, Selection, TextEditorRevealType, window } from 'vscode'
+import { commands, Range, Selection, TextEditorRevealType, Uri, window, workspace } from 'vscode'
 import { Commands } from '~/extension'
 
-export async function GoToRange(document: TextDocument, range: Range) {
-  if (document && range) {
-    const editor = await window.showTextDocument(document)
-    editor.selection = new Selection(
-      range.end,
-      range.start,
-    )
-    editor.revealRange(editor.selection, TextEditorRevealType.InCenter)
-  }
+export async function GoToRange(target: TextDocument | Uri, range: Range | { start: number, end: number }) {
+  if (!target || !range)
+    return
+
+  const document = target instanceof Uri ? await workspace.openTextDocument(target) : target
+  const selectionRange = range instanceof Range
+    ? range
+    : new Range(document.positionAt(range.start), document.positionAt(range.end))
+  const editor = await window.showTextDocument(document)
+  editor.selection = new Selection(selectionRange.end, selectionRange.start)
+  editor.revealRange(editor.selection, TextEditorRevealType.InCenter)
 }
 
 export default <ExtensionModule> function () {

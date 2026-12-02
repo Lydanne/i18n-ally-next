@@ -3,6 +3,7 @@ import type { TextDocument } from 'vscode'
 import type { DataProcessContext, DirStructure, KeyInDocument, KeyStyle, OptionalFeatures, RewriteKeyContext, RewriteKeySource } from '~/core'
 import type { DetectionResult } from '~/core/types'
 import type { LanguageId } from '~/utils'
+import type { SourceText } from '~/utils/SourceFile'
 import { Config } from '~/core'
 
 export type FrameworkDetectionDefine = string[] | { none?: string[], every?: string[], any?: string[] } | ((packages: string[], root: string) => boolean)
@@ -52,14 +53,14 @@ export abstract class Framework {
   /**
    * Analysis the file and get hard strings
    */
-  detectHardStrings(document: TextDocument): DetectionResult[] | undefined {
+  detectHardStrings(document: SourceText): DetectionResult[] | undefined {
     return undefined
   }
 
   /**
    * Tell the key dector how to add prefix scopes
    */
-  getScopeRange(document: TextDocument): ScopeRange[] | undefined {
+  getScopeRange(document: SourceText): ScopeRange[] | undefined {
     return undefined
   }
 
