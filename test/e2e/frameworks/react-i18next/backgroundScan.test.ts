@@ -12,8 +12,9 @@ setupTest('Background hard-string scanning', () => {
     expect(framework).not.to.equal(undefined)
 
     const text = 'Hello from the background scan'
-    const target = Uri.joinPath(workspace.workspaceFolders![0].uri, 'hard-string-scan.jsx')
-    const source = `export const View = () => <div>${text}</div>\n`
+    // VS Code's built-in HTML language contribution also covers .ejs files.
+    const target = Uri.joinPath(workspace.workspaceFolders![0].uri, 'hard-string-scan.ejs')
+    const source = `<div>${text}</div>\n`
     await workspace.fs.writeFile(target, Buffer.from(source))
 
     const opened: string[] = []
