@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [3.0.18](https://github.com/lydanne/i18n-ally-next/compare/v3.0.17...v3.0.18) (2026-12-08)
+
+
+### 📚 Documentations
+
+* document extension features before installation ([#52](https://github.com/lydanne/i18n-ally-next/issues/52)) ([ffe98ec](https://github.com/lydanne/i18n-ally-next/commit/ffe98ec1b1c244f24a4503aee1fc9bb02e137f4e))
+* fix retired README badges and credit upstream ([#50](https://github.com/lydanne/i18n-ally-next/issues/50)) ([c413a53](https://github.com/lydanne/i18n-ally-next/commit/c413a53092f68a11b25a1a19bd54be2afb8ad3a9))
+
+
+### 🐞 Bug Fixes
+
+* avoid opening files during background scans ([#54](https://github.com/lydanne/i18n-ally-next/issues/54)) ([585a11e](https://github.com/lydanne/i18n-ally-next/commit/585a11e6fbb17b7912a2b1f5938442642be8bea7))
+
+
+### ⚡ Features
+
+* recognize i18next selector keys ([#56](https://github.com/lydanne/i18n-ally-next/issues/56)) ([bf25a3a](https://github.com/lydanne/i18n-ally-next/commit/bf25a3ab60554b5ccb67eafd86c50632f56c3f42))
+
 ### [3.0.17](https://github.com/lydanne/i18n-ally-next/compare/v3.0.16...v3.0.17) (2026-11-08)
 
 
