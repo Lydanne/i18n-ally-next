@@ -1,6 +1,19 @@
 import type { RewriteKeyContext, RewriteKeySource } from '~/core'
 import type { LanguageId } from '~/utils'
+import { Config, Global } from '~/core'
 import { Framework } from './base'
+import { findI18nextSelectorKeys } from './i18nextSelectors'
+
+export function getI18nextSelectorUsages(text: string, languageId: string | undefined, react: boolean) {
+  const namespaceEnabled = Global.namespaceEnabled
+  const defaultTranslation = Global.loader?.root.getChild('translation')?.meta?.namespace === 'translation'
+  return findI18nextSelectorKeys(text, languageId, {
+    react,
+    defaultNamespace: Config.defaultNamespace || (defaultTranslation ? 'translation' : undefined),
+    namespaceEnabled,
+    strict: Config.i18nextStrictSelectors,
+  })
+}
 
 class I18nextFramework extends Framework {
   id = 'i18next'
@@ -34,6 +47,10 @@ class I18nextFramework extends Framework {
   usageMatchRegex = [
     '(?:i18next|i18n|req)\\.t\\(\\s*[\'"`]({key})[\'"`]',
   ]
+
+  getDocumentKeyUsages(text: string, languageId?: string) {
+    return getI18nextSelectorUsages(text, languageId, false)
+  }
 
   enableFeatures = {
     namespace: true,

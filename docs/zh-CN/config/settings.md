@@ -235,6 +235,16 @@ locale 文件在磁盘上的组织方式。
 }
 ```
 
+### `i18next.strictSelectors`
+
+当项目启用 i18next 的[严格 selector 模式](https://www.i18next.com/typescript/selector-api#namespaces)时，将此设置设为 `true`。即使 `common` 是主命名空间，`t($ => $.common.title)` 也会解析为 `common:title`。
+
+```jsonc
+{ "i18n-ally-next.i18next.strictSelectors": true }
+```
+
+扩展可识别 i18next 和 react-i18next 的静态 selector 路径，支持行内译文、定义跳转和引用查找。含有 selector 引用的键暂不支持重命名。
+
 ### `pathMatcher`
 
 - **类型**：`string` — **默认值**：—（自动检测）

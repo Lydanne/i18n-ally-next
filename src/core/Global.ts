@@ -371,6 +371,9 @@ export class Global {
         Log.info('🔁 Reloading loader')
     }
 
+    if (!e || reload || e.affectsConfiguration(`${EXT_NAMESPACE}.i18next.strictSelectors`))
+      Analyst.invalidateCache()
+
     if (!Config.enabledFrameworks) {
       const packages = getPackageDependencies(this._rootpath)
       this.enabledFrameworks = getEnabledFrameworks(packages, this._rootpath)

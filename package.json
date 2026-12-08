@@ -1381,6 +1381,11 @@
           "type": "string",
           "description": "%config.default_namespace%"
         },
+        "i18n-ally-next.i18next.strictSelectors": {
+          "type": "boolean",
+          "default": false,
+          "description": "%config.i18next_strict_selectors%"
+        },
         "i18n-ally-next.derivedKeyRules": {
           "deprecationMessage": "Deprecated. Use \"i18n-ally-next.usage.derivedKeyRules\" instead."
         },
