@@ -39,6 +39,7 @@ export class Config {
     'regex.key',
     'regex.usageMatch',
     'regex.usageMatchAppend',
+    'i18next.strictSelectors',
   ]
 
   static readonly usageRefreshConfigs = [
@@ -165,6 +166,10 @@ export class Config {
 
   static get defaultNamespace(): string | undefined {
     return this.getConfig<string>('defaultNamespace')
+  }
+
+  static get i18nextStrictSelectors() {
+    return this.getConfig<boolean>('i18next.strictSelectors') ?? false
   }
 
   static get enabledFrameworks(): string[] | undefined {

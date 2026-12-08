@@ -6,6 +6,9 @@ import { NodeHelper } from '~/utils'
 
 class DefinitionProvider {
   async provideDefinition(document: TextDocument, position: Position): Promise<Definition | DefinitionLink[]> {
+    if (!Global.enabled || !Global.isLanguageIdSupported(document.languageId))
+      return []
+
     const offset = document.offsetAt(position)
     const keys = KeyDetector.getKeys(document)
     const keyItem = keys.find(k => k.start <= offset && k.end >= offset)
@@ -44,7 +47,7 @@ class DefinitionProvider {
 const definition: ExtensionModule = () => {
   return [
     languages.registerDefinitionProvider(
-      Global.getDocumentSelectors(),
+      { scheme: 'file' },
       new DefinitionProvider(),
     ),
   ]

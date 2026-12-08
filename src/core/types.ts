@@ -123,6 +123,7 @@ export interface KeyInDocument {
   keyEnd?: number
   key: string
   quoted: boolean
+  syntax?: 'i18next-selector'
   fullMatchStart?: number
   fullMatchEnd?: number
 }
@@ -133,6 +134,7 @@ export interface KeyOccurrence {
   start: number
   end: number
   line?: number
+  syntax?: KeyInDocument['syntax']
 }
 
 export interface KeyUsage {

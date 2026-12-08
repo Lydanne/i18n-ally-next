@@ -235,6 +235,16 @@ Default namespace for keys without an explicit namespace prefix.
 }
 ```
 
+### `i18next.strictSelectors`
+
+Set this to `true` if your project uses i18next's [strict selector mode](https://www.i18next.com/typescript/selector-api#namespaces). In strict mode, `t($ => $.common.title)` resolves to `common:title` even when `common` is the primary namespace.
+
+```jsonc
+{ "i18n-ally-next.i18next.strictSelectors": true }
+```
+
+The extension recognizes static selector paths in i18next and react-i18next for inline translations, definitions, and references. Rename is unavailable for keys used by selectors.
+
 ### `pathMatcher`
 
 - **Type**: `string` — **Default**: — (auto-detected)

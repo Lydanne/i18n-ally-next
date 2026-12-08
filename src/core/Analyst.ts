@@ -90,12 +90,12 @@ export class Analyst {
     const lineBreaks = /\r\n?|\n/g
     let nextBreak = lineBreaks.exec(text)
     let line = 1
-    return keys.map(({ start, end, key }) => {
+    return keys.map(({ start, end, key, syntax }) => {
       while (nextBreak && nextBreak.index + nextBreak[0].length <= start) {
         line++
         nextBreak = lineBreaks.exec(text)
       }
-      return { keypath: key, start, end, filepath, line }
+      return { keypath: key, start, end, filepath, line, syntax }
     })
   }
 

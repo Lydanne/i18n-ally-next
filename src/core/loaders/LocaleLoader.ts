@@ -424,10 +424,30 @@ export class LocaleLoader extends Loader {
   async renameKey(oldkey: string, newkey: string) {
     const edit = new WorkspaceEdit()
 
+    const requestedKey = Analyst.normalizeKey(oldkey)
     oldkey = this.rewriteKeys(oldkey, 'source')
     newkey = this.rewriteKeys(newkey, 'reference')
 
-    const locations = await Analyst.getAllOccurrenceLocations(oldkey)
+    const index = await Analyst.getOccurrenceIndex(false)
+    const normalizedKey = Analyst.normalizeKey(oldkey)
+    const renamedPaths = [requestedKey, normalizedKey]
+    const namespaceDelimiter = Global.getNamespaceDelimiter()
+    for (const [key, occurrences] of index) {
+      if (!occurrences.some(occurrence => occurrence.syntax === 'i18next-selector'))
+        continue
+
+      const namespaceEnd = key.indexOf(':')
+      const localKey = namespaceEnd < 0 ? key : key.slice(namespaceEnd + 1)
+      const matches = renamedPaths.some(path =>
+        key === path || key.startsWith(`${path}.`) || key.startsWith(`${path}${namespaceDelimiter}`)
+        || localKey === path || localKey.startsWith(`${path}.`),
+      )
+      if (matches)
+        throw new Error(i18n.t('errors.rename_i18next_selector'))
+    }
+
+    const occurrences = index.get(normalizedKey) || []
+    const locations = await Promise.all(occurrences.map(occurrence => Analyst.getLocationOf(occurrence)))
 
     for (const location of locations)
       edit.replace(location.uri, location.range, newkey)

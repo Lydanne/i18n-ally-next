@@ -5,6 +5,7 @@ import type { SourceText } from '~/utils/SourceFile'
 import { Config } from '~/core'
 import { DefaultDynamicExtractionsRules, DefaultExtractionRules, extractionsParsers } from '~/extraction'
 import { Framework } from './base'
+import { getI18nextSelectorUsages } from './i18next'
 
 class ReactI18nextFramework extends Framework {
   id = 'react-i18next'
@@ -35,6 +36,10 @@ class ReactI18nextFramework extends Framework {
     '\\Wt\\(\\s*[\'"`]({key})[\'"`]',
     '\\Wi18nKey=[\'"`]({key})[\'"`]',
   ]
+
+  getDocumentKeyUsages(text: string, languageId?: string) {
+    return getI18nextSelectorUsages(text, languageId, true)
+  }
 
   supportAutoExtraction = [
     'javascript',
