@@ -277,36 +277,82 @@ Show inline translation annotations in the code editor.
 
 **When to use:** Disable if annotations are too noisy or cause performance issues in large files.
 
+### Display modes
+
+With `i18n-ally-next.annotations` enabled, choose one of the configurations below for your VS Code `settings.json`. Annotations change only what you see in the editor. The source file stays unchanged.
+
+Suppose `pages.ppf.invitation.enabled` translates to “Enabled” and the source reads `intl.formatMessage({ id: 'pages.ppf.invitation.enabled' })`.
+
+| Mode | Editor display |
+| --- | --- |
+| Suffix | `intl.formatMessage({ id: 'pages.ppf.invitation.enabled' ·Enabled })` |
+| In-place (default) | `intl.formatMessage({ id: Enabled })` |
+| Full-match | `Enabled` |
+
+**Suffix**
+
+```json
+{
+  "i18n-ally-next.annotationInPlace": false,
+  "i18n-ally-next.annotationInPlaceFullMatch": false
+}
+```
+
+**In-place**
+
+```json
+{
+  "i18n-ally-next.annotationInPlace": true,
+  "i18n-ally-next.annotationInPlaceFullMatch": false
+}
+```
+
+**Full-match**
+
+```json
+{
+  "i18n-ally-next.annotationInPlace": true,
+  "i18n-ally-next.annotationInPlaceFullMatch": true
+}
+```
+
+In-place and full-match modes reveal the source when the cursor or selection touches the line. Move away to see the translation again.
+
+### GPU acceleration and inlay hints
+
+When `editor.experimentalGpuAcceleration` is `"on"` or `"editorView"`, the extension uses VS Code's native inlay hints. Merge these settings with the configuration for your chosen mode to enable all three display options.
+
+```json
+{
+  "editor.experimentalGpuAcceleration": "on",
+  "editor.inlayHints.enabled": "on",
+  "i18n-ally-next.annotations": true
+}
+```
+
+- With `editor.inlayHints.enabled` set to `"off"`, the editor shows the source without translations.
+- With `"onUnlessPressed"` or `"offUnlessPressed"`, the key stays visible and the translation appears as a suffix whenever hints are visible.
+- In-place and full-match modes keep the original call visible if neither the display language nor the source language has a translation.
+
+With GPU acceleration off, the extension uses editor decorations independently of inlay hints.
+
 ### `annotationInPlace`
 
 - **Type**: `boolean` — **Default**: `true`
 
-Replace the key text with the translation value in the editor display.
-
-When VS Code's `editor.experimentalGpuAcceleration` is `on` or `editorView`, translations appear as native inlay hints after the key. Both in-place options are ignored in these modes. Set `editor.inlayHints.enabled` to `on` to keep hints visible. Switch GPU acceleration to `off` to restore the configured annotation style.
-
-**When to use:**
-
-- `true` (default) — The key string `t("hello")` is visually replaced with the translation value, e.g. `t("Hello World")`.
-- `false` — The translation is shown as a suffix after the key: `t("hello") · Hello World`.
+Set to `true` to replace the key and its quotes with the translation. Set to `false` to show the translation after the key and ignore `annotationInPlaceFullMatch`.
 
 ### `annotationInPlaceFullMatch`
 
 - **Type**: `boolean` — **Default**: `false`
 
-Enable full-match mode for in-place annotations. When the entire string literal is a translation key, use a distinct color (`theme.annotationInPlaceFullMatch`) instead of the normal annotation color.
-
-**When to use:** Enable to visually distinguish strings that are entirely translation keys from strings that only contain a key as part of a larger expression.
-
-```jsonc
-{ "i18n-ally-next.annotationInPlaceFullMatch": true }
-```
+When both this setting and `annotationInPlace` are `true`, the translation replaces the entire translation call and preserves the surrounding expression. For example, `wrap(this.intl.formatMessage({ id: 'pages.ppf.invitation.enabled' }))` appears as `wrap(Enabled)`.
 
 ### `annotationMaxLength`
 
 - **Type**: `number` — **Default**: `40`
 
-Maximum number of characters for annotation text. Longer translations are truncated with `...`.
+Longer translations are truncated with `...` at this character limit. Full-match mode ignores this limit for translations in code.
 
 **When to use:** Increase for languages with longer text (e.g. German), or decrease to keep annotations compact.
 
@@ -318,7 +364,7 @@ Maximum number of characters for annotation text. Longer translations are trunca
 
 - **Type**: `string` — **Default**: `"·"`
 
-The delimiter character shown before annotation text (only used when `annotationInPlace` is `false`).
+The separator between the key and its translation in suffix mode.
 
 **When to use:** Change the visual separator between the key and the translation text.
 
@@ -347,7 +393,7 @@ Brackets to wrap annotation text. The first element is the left bracket, the sec
 
 ## Theme
 
-Customize the colors of inline annotations. All values are CSS color strings.
+These CSS color settings apply to editor decorations. GPU modes use VS Code’s native inlay hint styling.
 
 ### `theme.annotation`
 
@@ -377,7 +423,7 @@ Border color for in-place annotations of missing translations.
 
 - **Type**: `string` — **Default**: `"#ce9178"`
 
-Color for in-place annotations when the full string is a translation key match.
+Translation text color in full-match mode.
 
 **When to use:** Customize to match your editor theme. The default `#ce9178` is a warm orange that matches VS Code's dark theme string color.
 

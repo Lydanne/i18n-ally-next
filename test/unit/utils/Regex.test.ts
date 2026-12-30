@@ -30,6 +30,24 @@ describe('findCallExpressionStart', () => {
     expect(findCallExpressionStart(text, matchIndex, matchString)).to.equal(0)
   })
 
+  for (const receiver of ['intl', 'this.intl', 'this?.intl', '$intl']) {
+    it(`包含正则起点之前的成员链 ${receiver}.formatMessage`, () => {
+      const match = '.formatMessage({ id: "pages.ppf.invitation.enabled"'
+      const call = `${receiver}${match} })`
+      const text = `0: wrap(${call}),`
+      const index = text.indexOf(match)
+      const start = findCallExpressionStart(text, index, match)
+      const end = findCallExpressionEnd(text, index + match.length)
+      expect(text.slice(start, end)).to.equal(call)
+      expect(`${text.slice(0, start)}已启用${text.slice(end)}`).to.equal('0: wrap(已启用),')
+    })
+  }
+
+  it('包含 i18n 前缀并保留展开运算符', () => {
+    const text = '[...i18n.t("key")]'
+    expect(findCallExpressionStart(text, text.indexOf('t('), 't("key"')).to.equal(4)
+  })
+
   it('嵌套在外层函数调用中 console.error(t("key"))', () => {
     const text = 'console.error(t("key"))'
     //                          ^ matchIndex = 14

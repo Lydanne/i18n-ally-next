@@ -1,14 +1,23 @@
 /**
- * 从正则匹配起始位置，跳过开头的非标识符字符，找到函数调用的真正起始位置
- * 例如正则匹配 " t('key'" 时，跳过开头的空格，返回 t 的位置
+ * 从左括号向前查找调用名。正则可能只匹配了 ".formatMessage"，
+ * 因此需要越过匹配起点，包含 intl 或 this.intl 等完整成员链。
  */
 export function findCallExpressionStart(text: string, matchIndex: number, matchString: string): number {
   const parenIndex = matchString.lastIndexOf('(')
   if (parenIndex < 0)
     return matchIndex
   let i = matchIndex + parenIndex - 1
-  while (i >= matchIndex && /[\w.$]/.test(text[i]))
+  while (i >= matchIndex && /[\w$]/.test(text[i]))
     i--
+  // Only cross a member separator when there is an identifier before it.
+  while (text[i] === '.') {
+    const end = i - (text[i - 1] === '?' ? 2 : 1)
+    if (end < 0 || !/[\w$]/.test(text[end]))
+      break
+    i = end
+    while (i >= 0 && /[\w$]/.test(text[i]))
+      i--
+  }
   return i + 1
 }
 

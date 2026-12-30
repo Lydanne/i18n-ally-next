@@ -277,36 +277,82 @@ locale 文件在磁盘上的组织方式。
 
 **使用场景：** 如果注解太嘈杂或在大文件中导致性能问题时禁用。
 
+### 三种显示模式
+
+开启 `i18n-ally-next.annotations` 后，可以在 VS Code 的 `settings.json` 中选择以下任一组配置。注解只改变编辑器中的显示，不会修改源码。
+
+假设 `pages.ppf.invitation.enabled` 的译文为“已启用”，原始代码为 `intl.formatMessage({ id: 'pages.ppf.invitation.enabled' })`。
+
+| 模式 | 编辑器中的显示效果 |
+| --- | --- |
+| 后缀显示（Suffix） | `intl.formatMessage({ id: 'pages.ppf.invitation.enabled' ·已启用 })` |
+| 原位替换（In-place，默认） | `intl.formatMessage({ id: 已启用 })` |
+| 整段替换（Full-match） | `已启用` |
+
+**后缀显示（Suffix）**
+
+```json
+{
+  "i18n-ally-next.annotationInPlace": false,
+  "i18n-ally-next.annotationInPlaceFullMatch": false
+}
+```
+
+**原位替换（In-place）**
+
+```json
+{
+  "i18n-ally-next.annotationInPlace": true,
+  "i18n-ally-next.annotationInPlaceFullMatch": false
+}
+```
+
+**整段替换（Full-match）**
+
+```json
+{
+  "i18n-ally-next.annotationInPlace": true,
+  "i18n-ally-next.annotationInPlaceFullMatch": true
+}
+```
+
+使用原位替换或整段替换时，光标进入该行或选区覆盖该行会显示源码，移开后重新显示译文。
+
+### GPU 加速与内联提示
+
+当 `editor.experimentalGpuAcceleration` 为 `"on"` 或 `"editorView"` 时，扩展使用 VS Code 原生内联提示。要使用上面任一模式，请将以下设置与所选模式的配置合并。
+
+```json
+{
+  "editor.experimentalGpuAcceleration": "on",
+  "editor.inlayHints.enabled": "on",
+  "i18n-ally-next.annotations": true
+}
+```
+
+- 如果 `editor.inlayHints.enabled` 为 `"off"`，编辑器保留源码，不显示译文。
+- 如果设为 `"onUnlessPressed"` 或 `"offUnlessPressed"`，键名始终可见，译文在提示可见时以后缀形式显示。
+- 使用两种替换模式时，如果显示语言和源语言都没有对应译文，编辑器会保留原始调用。
+
+关闭 GPU 加速后，扩展使用编辑器装饰显示译文，不依赖内联提示。
+
 ### `annotationInPlace`
 
 - **类型**：`boolean` — **默认值**：`true`
 
-在编辑器显示中用翻译值替换键文本。
-
-当 VS Code 的 `editor.experimentalGpuAcceleration` 为 `on` 或 `editorView` 时，译文通过原生内联提示显示在键名后方，两个原位注解选项暂不生效。将 `editor.inlayHints.enabled` 设为 `on` 可保持提示可见。关闭 GPU 加速后会恢复原有注解样式。
-
-**使用场景：**
-
-- `true`（默认）— 键字符串 `t("hello")` 被视觉替换为翻译值，如 `t("你好世界")`。
-- `false` — 翻译显示为键后面的后缀：`t("hello") · 你好世界`。
+设为 `true` 时，译文替换键名及其引号。设为 `false` 时，键名后显示译文，`annotationInPlaceFullMatch` 不生效。
 
 ### `annotationInPlaceFullMatch`
 
 - **类型**：`boolean` — **默认值**：`false`
 
-启用原位注解的全匹配模式。当整个字符串字面量是翻译键时，使用独特的颜色（`theme.annotationInPlaceFullMatch`）而非普通注解颜色。
-
-**使用场景：** 启用后可以在视觉上区分完全是翻译键的字符串和仅包含键作为较大表达式一部分的字符串。
-
-```jsonc
-{ "i18n-ally-next.annotationInPlaceFullMatch": true }
-```
+当 `annotationInPlace` 和此选项都为 `true` 时，译文替换整个翻译函数调用，保留外层表达式。例如，`wrap(this.intl.formatMessage({ id: 'pages.ppf.invitation.enabled' }))` 显示为 `wrap(已启用)`。
 
 ### `annotationMaxLength`
 
 - **类型**：`number` — **默认值**：`40`
 
-注解文本的最大字符数。超长翻译会被截断为 `...`。
+限制注解文本的字符数。超长翻译会被截断为 `...`。整段替换模式下，代码中的译文不受此设置限制。
 
 **使用场景：** 对于文本较长的语言（如德语）增大此值，或减小以保持注解紧凑。
 
@@ -318,7 +364,7 @@ locale 文件在磁盘上的组织方式。
 
 - **类型**：`string` — **默认值**：`"·"`
 
-注解文本前显示的分隔符（仅在 `annotationInPlace` 为 `false` 时使用）。
+后缀显示时，键名与译文之间的分隔符。
 
 **使用场景：** 更改键和翻译文本之间的视觉分隔符。
 
@@ -347,7 +393,7 @@ locale 文件在磁盘上的组织方式。
 
 ## 主题
 
-自定义内联注解的颜色。所有值为 CSS 颜色字符串。
+以下 CSS 颜色设置适用于编辑器装饰。GPU 模式下的原生内联提示使用 VS Code 的提示样式。
 
 ### `theme.annotation`
 
@@ -377,7 +423,7 @@ locale 文件在磁盘上的组织方式。
 
 - **类型**：`string` — **默认值**：`"#ce9178"`
 
-当整个字符串完全匹配翻译键时的原位注解颜色。
+整段替换模式下的译文颜色。
 
 **使用场景：** 自定义以匹配你的编辑器主题。默认 `#ce9178` 是暖橙色，匹配 VS Code 暗色主题的字符串颜色。
 

@@ -19,7 +19,7 @@ const disappearDecorationType = window.createTextEditorDecorationType({
 
 export type DecorationOptionsWithGutter = DecorationOptions & { gutterType: string }
 
-// GPU renderers cannot reliably hide source text with CSS decorations.
+// The GPU renderer only draws decoration content at the end of a line.
 function useInlayHints(document: TextDocument) {
   const gpu = workspace.getConfiguration('editor', document).get<string>('experimentalGpuAcceleration')
   return gpu === 'on' || gpu === 'editorView'
@@ -114,11 +114,13 @@ const annotation: ExtensionModule = (ctx) => {
     const maxLength = Config.annotationMaxLength
 
     const sourceLanguage = Config.sourceLanguage
-    const showAnnotations = Config.annotations
     const useHints = useInlayHints(document)
     const inlayHints: InlayHint[] = []
-    const annotationInPlace = !useHints && Config.annotationInPlace
-    const annotationInPlaceFullMatch = !useHints && Config.annotationInPlaceFullMatch
+    // Modifier-controlled hints can disappear without a configuration event.
+    const hintMode = useHints ? workspace.getConfiguration('editor.inlayHints', document).get<string>('enabled') : undefined
+    const showAnnotations = Config.annotations && hintMode !== 'off'
+    const annotationInPlace = Config.annotationInPlace && (!useHints || hintMode === 'on')
+    const annotationInPlaceFullMatch = annotationInPlace && Config.annotationInPlaceFullMatch
     const themeAnnotationMissing = Config.themeAnnotationMissing
     const themeAnnotation = Config.themeAnnotation
     const themeAnnotationBorder = Config.themeAnnotationBorder
@@ -164,12 +166,8 @@ const annotation: ExtensionModule = (ctx) => {
         }
       }
       else {
-        // using inplace annotation and have insection to the cursor, disabled annotation
-        if (
-          annotationInPlace && (
-            (selection.start.line <= range.start.line && range.start.line <= selection.end.line)
-            || (selection.start.line <= range.end.line && range.end.line <= selection.end.line))
-        ) {
+        const target = annotationInPlaceFullMatch ? fullMatchRange : rangeWithQuotes
+        if (annotationInPlace && selection.start.line <= target.end.line && selection.end.line >= target.start.line) {
           editing = true
           inplace = false
         }
@@ -184,7 +182,11 @@ const annotation: ExtensionModule = (ctx) => {
 
         // the key might not exist, show key as missing
         if (!text) {
-          text = keypath
+          // Keep unresolved source visible instead of replacing it with itself.
+          if (useHints && inplace)
+            inplace = false
+          else
+            text = keypath
           missing = true
         }
       }
@@ -224,7 +226,7 @@ const annotation: ExtensionModule = (ctx) => {
         gutterType = getCommentState(comments) || gutterType
       }
 
-      if (inplace) {
+      if (inplace && locale && text) {
         inplaces.push({
           range: annotationInPlaceFullMatch ? fullMatchRange : rangeWithQuotes,
         })
@@ -240,7 +242,7 @@ const annotation: ExtensionModule = (ctx) => {
       if (useHints) {
         if (contentText) {
           const hint = new InlayHint(decorationRange.end, contentText)
-          hint.paddingLeft = true
+          hint.paddingLeft = !inplace
           inlayHints.push(hint)
         }
         if (gutterType !== 'none')
@@ -273,7 +275,7 @@ const annotation: ExtensionModule = (ctx) => {
     _current_doc = undefined
 
     if (!Global.enabled)
-      return
+      return clear()
 
     const document = window.activeTextEditor?.document
 
@@ -304,7 +306,16 @@ const annotation: ExtensionModule = (ctx) => {
       },
     }),
     workspace.onDidChangeConfiguration((event) => {
-      if (event.affectsConfiguration('editor.experimentalGpuAcceleration') || event.affectsConfiguration('i18n-ally-next')) {
+      if (event.affectsConfiguration('editor.experimentalGpuAcceleration')
+        || event.affectsConfiguration('editor.inlayHints.enabled')
+        || event.affectsConfiguration('i18n-ally-next')) {
+        for (const editor of window.visibleTextEditors) {
+          if (editor !== window.activeTextEditor && hints.has(editor.document)) {
+            editor.setDecorations(disappearDecorationType, [])
+            if (editor.document !== window.activeTextEditor?.document)
+              hints.delete(editor.document)
+          }
+        }
         update()
         if (!window.activeTextEditor || !hints.has(window.activeTextEditor.document))
           hintsChanged.fire()
@@ -320,11 +331,18 @@ const annotation: ExtensionModule = (ctx) => {
   Global.reviews.onDidChange(throttledUpdate, null, disposables)
   window.onDidChangeActiveTextEditor(throttledUpdate, null, disposables)
   window.onDidChangeTextEditorSelection(({ textEditor }) => {
-    if (!hints.has(textEditor.document))
+    if (textEditor === window.activeTextEditor && Config.annotationInPlace)
       throttledRefresh()
   }, null, disposables)
   workspace.onDidChangeTextDocument(
     (e) => {
+      if (hints.has(e.document) && e.document !== window.activeTextEditor?.document) {
+        for (const editor of window.visibleTextEditors) {
+          if (editor.document === e.document)
+            editor.setDecorations(disappearDecorationType, [])
+        }
+        setHints(e.document, [])
+      }
       if (e.document === window.activeTextEditor?.document) {
         _current_doc = undefined
         throttledUpdate()
