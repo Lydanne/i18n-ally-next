@@ -2,7 +2,7 @@ import type { DecorationOptions, Disposable, TextDocument, TextEditor, TextEdito
 import type { KeyUsages, Loader } from '~/core'
 import type { ExtensionModule } from '~/modules'
 import throttle from 'lodash/throttle'
-import { Hover, languages, Range, window, workspace } from 'vscode'
+import { EventEmitter, Hover, InlayHint, languages, Range, window, workspace } from 'vscode'
 import { searchDecorations } from '~/commands/searchDecorations'
 import { Config, CurrentFile, Global, KeyDetector } from '~/core'
 import { THROTTLE_DELAY } from '../meta'
@@ -19,7 +19,25 @@ const disappearDecorationType = window.createTextEditorDecorationType({
 
 export type DecorationOptionsWithGutter = DecorationOptions & { gutterType: string }
 
+// GPU renderers cannot reliably hide source text with CSS decorations.
+function useInlayHints(document: TextDocument) {
+  const gpu = workspace.getConfiguration('editor', document).get<string>('experimentalGpuAcceleration')
+  return gpu === 'on' || gpu === 'editorView'
+}
+
 const annotation: ExtensionModule = (ctx) => {
+  // Keep each split editor's document independent of the active file's loader.
+  const hints = new WeakMap<TextDocument, { version: number, items: InlayHint[] }>()
+  const hintsChanged = new EventEmitter<void>()
+
+  function setHints(document: TextDocument, items: InlayHint[]) {
+    if (items.length)
+      hints.set(document, { version: document.version, items })
+    else if (!hints.delete(document))
+      return
+    hintsChanged.fire()
+  }
+
   const gutterTypes: Record<string, TextEditorDecorationType> = {
     none: window.createTextEditorDecorationType({}),
     approve: window.createTextEditorDecorationType({
@@ -67,6 +85,7 @@ const annotation: ExtensionModule = (ctx) => {
   function clear() {
     const editor = window.activeTextEditor
     if (editor) {
+      setHints(editor.document, [])
       setDecorationsWithGutter([], editor)
       editor.setDecorations(underlineDecorationType, [])
       editor.setDecorations(disappearDecorationType, [])
@@ -96,8 +115,10 @@ const annotation: ExtensionModule = (ctx) => {
 
     const sourceLanguage = Config.sourceLanguage
     const showAnnotations = Config.annotations
-    const annotationInPlace = Config.annotationInPlace
-    const annotationInPlaceFullMatch = Config.annotationInPlaceFullMatch
+    const useHints = useInlayHints(document)
+    const inlayHints: InlayHint[] = []
+    const annotationInPlace = !useHints && Config.annotationInPlace
+    const annotationInPlaceFullMatch = !useHints && Config.annotationInPlaceFullMatch
     const themeAnnotationMissing = Config.themeAnnotationMissing
     const themeAnnotation = Config.themeAnnotation
     const themeAnnotationBorder = Config.themeAnnotationBorder
@@ -145,7 +166,7 @@ const annotation: ExtensionModule = (ctx) => {
       else {
         // using inplace annotation and have insection to the cursor, disabled annotation
         if (
-          Config.annotationInPlace && (
+          annotationInPlace && (
             (selection.start.line <= range.start.line && range.start.line <= selection.end.line)
             || (selection.start.line <= range.end.line && range.end.line <= selection.end.line))
         ) {
@@ -215,12 +236,23 @@ const annotation: ExtensionModule = (ctx) => {
       }
 
       const decorationRange = (inplace && annotationInPlaceFullMatch) ? fullMatchRange : rangeWithQuotes
+      const contentText = (showAnnotations && locale) ? text : ''
+      if (useHints) {
+        if (contentText) {
+          const hint = new InlayHint(decorationRange.end, contentText)
+          hint.paddingLeft = true
+          inlayHints.push(hint)
+        }
+        if (gutterType !== 'none')
+          annotations.push({ range: decorationRange, gutterType })
+        continue
+      }
       annotations.push({
         range: decorationRange,
         renderOptions: {
           after: {
             color,
-            contentText: (showAnnotations && locale) ? text : '',
+            contentText,
             fontStyle: 'normal',
             border: inplace ? `0.5px solid ${borderColor}; border-radius: 2px;` : '',
           },
@@ -229,6 +261,7 @@ const annotation: ExtensionModule = (ctx) => {
       })
     }
 
+    setHints(document, inlayHints)
     setDecorationsWithGutter(annotations, editor)
 
     editor.setDecorations(underlineDecorationType, underlines)
@@ -259,12 +292,37 @@ const annotation: ExtensionModule = (ctx) => {
   const throttledUpdate = throttle(() => update(), THROTTLE_DELAY)
   const throttledRefresh = throttle(() => refresh(), THROTTLE_DELAY)
 
-  const disposables: Disposable[] = []
+  const disposables: Disposable[] = [
+    hintsChanged,
+    languages.registerInlayHintsProvider('*', {
+      onDidChangeInlayHints: hintsChanged.event,
+      provideInlayHints(document, range) {
+        const cached = hints.get(document)
+        if (!Global.enabled || cached?.version !== document.version || !Config.annotations || !useInlayHints(document))
+          return []
+        return cached.items.filter(hint => range.contains(hint.position))
+      },
+    }),
+    workspace.onDidChangeConfiguration((event) => {
+      if (event.affectsConfiguration('editor.experimentalGpuAcceleration') || event.affectsConfiguration('i18n-ally-next')) {
+        update()
+        if (!window.activeTextEditor || !hints.has(window.activeTextEditor.document))
+          hintsChanged.fire()
+      }
+    }),
+    { dispose() {
+      throttledUpdate.cancel()
+      throttledRefresh.cancel()
+    } },
+  ]
   CurrentFile.loader.onDidChange(throttledUpdate, null, disposables)
   searchDecorations.onDidChange(throttledRefresh, null, disposables)
   Global.reviews.onDidChange(throttledUpdate, null, disposables)
   window.onDidChangeActiveTextEditor(throttledUpdate, null, disposables)
-  window.onDidChangeTextEditorSelection(throttledRefresh, null, disposables)
+  window.onDidChangeTextEditorSelection(({ textEditor }) => {
+    if (!hints.has(textEditor.document))
+      throttledRefresh()
+  }, null, disposables)
   workspace.onDidChangeTextDocument(
     (e) => {
       if (e.document === window.activeTextEditor?.document) {

@@ -283,6 +283,8 @@ Show inline translation annotations in the code editor.
 
 Replace the key text with the translation value in the editor display.
 
+When VS Code's `editor.experimentalGpuAcceleration` is `on` or `editorView`, translations appear as native inlay hints after the key. Both in-place options are ignored in these modes. Set `editor.inlayHints.enabled` to `on` to keep hints visible. Switch GPU acceleration to `off` to restore the configured annotation style.
+
 **When to use:**
 
 - `true` (default) — The key string `t("hello")` is visually replaced with the translation value, e.g. `t("Hello World")`.

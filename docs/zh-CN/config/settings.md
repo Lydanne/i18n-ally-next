@@ -283,6 +283,8 @@ locale 文件在磁盘上的组织方式。
 
 在编辑器显示中用翻译值替换键文本。
 
+当 VS Code 的 `editor.experimentalGpuAcceleration` 为 `on` 或 `editorView` 时，译文通过原生内联提示显示在键名后方，两个原位注解选项暂不生效。将 `editor.inlayHints.enabled` 设为 `on` 可保持提示可见。关闭 GPU 加速后会恢复原有注解样式。
+
 **使用场景：**
 
 - `true`（默认）— 键字符串 `t("hello")` 被视觉替换为翻译值，如 `t("你好世界")`。
