@@ -109,7 +109,7 @@ Array [
   Object {
     "end": 1050,
     "fullMatchEnd": 1052,
-    "fullMatchStart": 1032,
+    "fullMatchStart": 1027,
     "key": "nested.foo.bar",
     "quoted": true,
     "start": 1036,
@@ -117,7 +117,7 @@ Array [
   Object {
     "end": 1112,
     "fullMatchEnd": 1114,
-    "fullMatchStart": 1093,
+    "fullMatchStart": 1088,
     "key": "nested.foo.bar",
     "quoted": true,
     "start": 1098,
