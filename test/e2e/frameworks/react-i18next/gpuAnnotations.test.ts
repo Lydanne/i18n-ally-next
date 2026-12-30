@@ -13,6 +13,8 @@ setupTest('GPU annotations', () => {
     expect(offset).to.be.greaterThan(-1)
     const position = document.positionAt(offset + key.length)
     const range = document.lineAt(position).range
+    const beginning = new Selection(0, 0, 0, 0)
+    const onKey = new Selection(position, position)
     const config = workspace.getConfiguration()
     const setting = 'editor.experimentalGpuAcceleration'
     const previous = config.inspect(setting)?.workspaceValue
@@ -29,7 +31,7 @@ setupTest('GPU annotations', () => {
     }
 
     try {
-      editor.selection = new Selection(0, 0, 0, 0)
+      editor.selection = beginning
       await config.update(inplace, true, ConfigurationTarget.Workspace)
       await config.update(enabled, 'on', ConfigurationTarget.Workspace)
       await timeout(1000)
@@ -40,10 +42,25 @@ setupTest('GPU annotations', () => {
         await check([])
       }
       await config.update(setting, 'on', ConfigurationTarget.Workspace)
-      editor.selection = new Selection(position, position)
+      editor.selections = [beginning, onKey]
       await timeout(1000)
       await check([])
-      editor.selection = new Selection(0, 0, 0, 0)
+      editor.selection = onKey
+      await timeout(1000)
+      await check([])
+
+      const split = await window.showTextDocument(document, ViewColumn.Beside)
+      try {
+        expect(split).not.to.equal(editor)
+        split.selection = beginning
+        await timeout(1000)
+        await check([])
+      }
+      finally {
+        await commands.executeCommand('workbench.action.closeActiveEditor')
+        await window.showTextDocument(document, ViewColumn.One)
+      }
+      editor.selection = beginning
       await timeout(1000)
       await check(['hello'])
       await config.update(full, true, ConfigurationTarget.Workspace)

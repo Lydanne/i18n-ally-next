@@ -82,10 +82,17 @@ const annotation: ExtensionModule = (ctx) => {
   let _current_usages: KeyUsages | undefined
   let _current_doc: TextDocument | undefined
 
+  function visibleEditors(document: TextDocument) {
+    return window.visibleTextEditors.filter(editor => editor.document === document)
+  }
+
   function clear() {
-    const editor = window.activeTextEditor
-    if (editor) {
-      setHints(editor.document, [])
+    const document = window.activeTextEditor?.document
+    if (!document)
+      return
+
+    setHints(document, [])
+    for (const editor of visibleEditors(document)) {
       setDecorationsWithGutter([], editor)
       editor.setDecorations(underlineDecorationType, [])
       editor.setDecorations(disappearDecorationType, [])
@@ -103,7 +110,6 @@ const annotation: ExtensionModule = (ctx) => {
       return clear()
 
     const loader: Loader = CurrentFile.loader
-    const selection = editor.selection
     const { keys, locale, namespace, type: usageType } = _current_usages
 
     const annotationDelimiter = Config.annotationDelimiter
@@ -115,6 +121,9 @@ const annotation: ExtensionModule = (ctx) => {
 
     const sourceLanguage = Config.sourceLanguage
     const useHints = useInlayHints(document)
+    // Inlay hints are shared by document, but decorations and selections belong to each editor.
+    const editors = useHints ? visibleEditors(document) : [editor]
+    const selections = editors.flatMap(view => view.selections)
     const inlayHints: InlayHint[] = []
     // Modifier-controlled hints can disappear without a configuration event.
     const hintMode = useHints ? workspace.getConfiguration('editor.inlayHints', document).get<string>('enabled') : undefined
@@ -167,7 +176,9 @@ const annotation: ExtensionModule = (ctx) => {
       }
       else {
         const target = annotationInPlaceFullMatch ? fullMatchRange : rangeWithQuotes
-        if (annotationInPlace && selection.start.line <= target.end.line && selection.end.line >= target.start.line) {
+        if (annotationInPlace && selections.some(selection =>
+          selection.start.line <= target.end.line && selection.end.line >= target.start.line,
+        )) {
           editing = true
           inplace = false
         }
@@ -264,10 +275,11 @@ const annotation: ExtensionModule = (ctx) => {
     }
 
     setHints(document, inlayHints)
-    setDecorationsWithGutter(annotations, editor)
-
-    editor.setDecorations(underlineDecorationType, underlines)
-    editor.setDecorations(disappearDecorationType, inplaces)
+    for (const view of editors) {
+      setDecorationsWithGutter(annotations, view)
+      view.setDecorations(underlineDecorationType, underlines)
+      view.setDecorations(disappearDecorationType, inplaces)
+    }
   }
 
   function update() {
@@ -330,17 +342,19 @@ const annotation: ExtensionModule = (ctx) => {
   searchDecorations.onDidChange(throttledRefresh, null, disposables)
   Global.reviews.onDidChange(throttledUpdate, null, disposables)
   window.onDidChangeActiveTextEditor(throttledUpdate, null, disposables)
+  window.onDidChangeVisibleTextEditors(() => {
+    if (_current_doc && useInlayHints(_current_doc))
+      throttledRefresh()
+  }, null, disposables)
   window.onDidChangeTextEditorSelection(({ textEditor }) => {
-    if (textEditor === window.activeTextEditor && Config.annotationInPlace)
+    if (textEditor.document === window.activeTextEditor?.document && Config.annotationInPlace)
       throttledRefresh()
   }, null, disposables)
   workspace.onDidChangeTextDocument(
     (e) => {
       if (hints.has(e.document) && e.document !== window.activeTextEditor?.document) {
-        for (const editor of window.visibleTextEditors) {
-          if (editor.document === e.document)
-            editor.setDecorations(disappearDecorationType, [])
-        }
+        for (const editor of visibleEditors(e.document))
+          editor.setDecorations(disappearDecorationType, [])
         setHints(e.document, [])
       }
       if (e.document === window.activeTextEditor?.document) {
